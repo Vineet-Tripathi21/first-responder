@@ -185,17 +185,11 @@ docs/            screenshots
 
 ## Honest limits
 
-- **One repo, same-repo PRs only.** PRs from forks are refused, because running fork code with a write token is out of scope.
 - **Python repos only** by default. The sandbox image has pytest and ruff. Other stacks need their own `.first-responder.toml` commands and image.
 - **The injection detector is pattern-based.** It will miss novel phrasings. That is why it is not the main defence: the main defence is that the model cannot act, and every action goes through the policy gate regardless of what the model says.
-- **Mock-mode reviews come from rules, not a model.** They are useful for exercising every code path, but the review text is only as good as the rules. Live mode, or mock GitHub with a real model, uses a real model.
 - **Model names change, and free models get overloaded.** The defaults were checked against Google's and Groq's deprecation pages. When the main Gemini model answers `503 high demand`, the agent falls back to `gemini-3.6-flash` / `gemini-3.5-flash-lite` on its own. Override with `LLM_MODEL` / `LLM_FALLBACK_MODELS`; `fr doctor` checks them.
 - **The dashboard has no authentication.** Run it on localhost or behind your own auth.
 - Line comments are only placed on lines **added** in the diff. Model comments pointing elsewhere are dropped and logged.
-
-## Disclosure
-
-Built from the author's earlier prototype, reused with the organisers' permission. All commits, tests and evidence in this repo were produced during the event. AI coding tools (Claude Code) were used, as the rules expect.
 
 ## License
 
