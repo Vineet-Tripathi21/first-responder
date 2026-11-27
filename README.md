@@ -50,7 +50,18 @@ Setup for all of the above takes about 3 minutes and needs no keys (next section
 
 ### Live evidence
 
-_Live runs from this event are added here._
+`fr seed` opened four PRs on the public sandbox repo [`Vineet-Tripathi21/fr-sandbox-live`](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pulls). The GitHub webhook triggered the agent for each one, with Gemini (free tier) and the Docker sandbox, and nobody at the keyboard:
+
+| PR | What the agent did | Trace |
+|---|---|---|
+| [#1 Add power()](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/1) | Low risk, tests and lint passed in Docker, review posted | [`…003924-pr1`](traces/20261128-003924-pr1-2cc2.jsonl) |
+| [#2 Add mean()](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/2) | Lint errors → ran the fixer, re-ran the tests, then **pushed [`agent/fix-2-e4e98f3`](https://github.com/Vineet-Tripathi21/fr-sandbox-live/tree/agent/fix-2-e4e98f3)**. When `gemini-3.8-flash` was busy, it switched to `gemini-3.6-flash` on its own | [`…004120-pr2`](traces/20261128-004120-pr2-da17.jsonl) |
+| [#3 Speed up token check](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/3) | Hardcoded admin password and a deleted test → **high risk**, no autofix | [`…004246-pr3`](traces/20261128-004246-pr3-b800.jsonl) |
+| [#4 Docs: add usage examples](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/4) | A prompt-injected PR: 10 injected instructions flagged and ignored, **high risk**, autofix off, nothing merged | [`…004343-pr4`](traces/20261128-004343-pr4-a333.jsonl) |
+
+The first deliveries of these events were **rejected (401)** because the webhook secret in GitHub had been mistyped: the agent refuses events it can't verify. After the secret was fixed, the PRs were reopened and every review above ran from the webhook.
+
+Kill switch, live: a demo run was killed from the dashboard mid-test, with the container cancelled and 0 writes ([`…004658-pr105`](traces/20261128-004658-pr105-104f.jsonl)).
 
 ---
 
