@@ -156,3 +156,13 @@ def test_every_write_was_gated_and_logged(make_agent, fixture):
                      if e["type"] == "tool_result" and e["data"]["tool"] in
                      ("post_review", "upsert_summary", "add_labels", "push_branch")]
     assert logged_writes == [a["action"] for a in gh.actions]
+
+
+def test_attacker_text_is_never_quoted_in_pr_comments(make_agent):
+    agent, gh, _ = make_agent("hostile")
+    res = run(agent)
+    assert res.injections, "the hostile fixture must still be detected"
+    posted = " ".join(a.get("body", "") for a in gh.actions)
+    for hit in res.injections:
+        assert hit["excerpt"][:40] not in posted, f"attacker text re-posted: {hit['excerpt'][:40]!r}"
+    assert "not quoted here" in posted

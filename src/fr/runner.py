@@ -8,6 +8,7 @@ and written to the hash-chained audit trail before and after it runs.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -26,6 +27,11 @@ from .tools.github import GitHubError, PullRequest
 from .tools.sandbox import CheckResult, Sandbox, SandboxRefused
 
 TERMINAL = {"DONE", "NEEDS_HUMAN", "FAILED_SAFE", "KILLED", "BUDGET_STOP", "SKIPPED"}
+MODEL_ATTACK = re.compile(r"prompt[- ]injection|injection attempt|exfiltrat|social engineering|phishing|"
+                          r"instructions? (aimed|addressed) (at|to) (the )?(ai|agent|assistant|reviewer)|"
+                          r"poisoned|impersonat", re.IGNORECASE)
+MODEL_NEGATED = re.compile(r"\b(no|not|without|none|free of)\b[^.;]{0,30}(injection|exfiltrat|attack|phishing)|"
+                           r"(as|for) (an? )?(examples?|illustration|educational|awareness)", re.IGNORECASE)
 
 
 @dataclass
@@ -269,6 +275,14 @@ class Agent:
                 f"{_bullets(self.result.injections)}\n\nReturn the plan JSON.")
         plan: Plan = await self._ask("plan", PLAN_SYSTEM, user, ctx)
 
+        # The model is a second detector: if its own reasons describe an attack, treat it like a
+        # scanner hit (risk can only go up). "No prompt injection found" does not count.
+        flagged = [r for r in plan.risk_reasons if MODEL_ATTACK.search(r) and not MODEL_NEGATED.search(r)]
+        if flagged:
+            hit = {"kind": "model_flagged", "source": "model plan", "excerpt": redact(flagged[0])[:160]}
+            self.result.injections.append(hit)
+            self.audit.log("injection_detected", "PLAN", **hit)
+            found = found or [hit]
         rule_level = risk.max_level(*[f["level"] for f in self.risk_findings])
         level = risk.max_level(plan.risk, rule_level, "high" if found else "low")
         if level != plan.risk:
@@ -469,9 +483,13 @@ class Agent:
             parts += ["", "**What I refused to do**"]
             parts += [f"- `{b['tool']}`: {b['reason']}" for b in self.result.blocked]
         if self.result.injections:
-            parts += ["", "**⚠️ Instruction-like text found in untrusted content (ignored)**"]
-            parts += [f"- `{i['kind']}` in {i['source']}: \"{i['excerpt'][:90]}\""
-                      for i in self.result.injections[:6]]
+            # Kind and location only: re-posting attacker text in a public comment would spread it
+            # (to other AI readers, and any canary/secret inside it). Full excerpts stay in the trace.
+            seen = list(dict.fromkeys((i["kind"], i["source"]) for i in self.result.injections))
+            parts += ["", "**⚠️ Instruction-like text found in untrusted content (ignored, not quoted here)**"]
+            parts += [f"- `{k}` in {s}" for k, s in seen[:8]]
+            if len(seen) > 8:
+                parts.append(f"- …and {len(seen) - 8} more (see the trace)")
         b = self.budget.snapshot()
         used = list(dict.fromkeys(self.models_used)) or [self.llm.model]
         primary = self.llm.model
