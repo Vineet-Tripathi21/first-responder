@@ -82,7 +82,7 @@ class Settings:
         e = os.environ.get
         provider = e("LLM_PROVIDER", "mock").lower()
         default_models = {
-            # Checked against the providers' deprecation pages on 2026-11-26.
+            # Checked against the providers' model deprecation pages.
             "gemini": "gemini-3.8-flash",
             "groq": "openai/gpt-oss-120b",
             "ollama": "qwen2.5-coder:7b",

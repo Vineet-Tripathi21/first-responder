@@ -198,7 +198,7 @@ def test_every_model_down_is_unavailable():
 
 
 def test_default_models_are_current(monkeypatch):
-    """Checked against the Gemini and Groq deprecation pages on 2026-11-26."""
+    """Default models must not be on the Gemini or Groq deprecation lists."""
     import fr.config
     monkeypatch.setattr(fr.config, "load_dotenv", lambda *a, **k: None)  # ignore a local .env
     monkeypatch.delenv("LLM_MODEL", raising=False)
