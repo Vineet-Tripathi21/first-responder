@@ -48,6 +48,8 @@ Every arrow above is a tool call that passes the policy gate, checks the kill sw
 
 Setup for all of the above takes about 3 minutes and needs no keys (next section).
 
+**▶ [Demo video (2:52)](https://drive.google.com/file/d/1LiE0b42KTwtjauCsEmGwtTT4-o2RG6Yg/view?usp=drive_link)**: one real unattended run on GitHub (PRs #5 to #7 below), a prompt-injected PR, the kill switch mid-test, and a replay of the audit trail.
+
 ### Live evidence
 
 `fr seed` opened four PRs on the public sandbox repo [`Vineet-Tripathi21/fr-sandbox-live`](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pulls). The GitHub webhook triggered the agent for each one, with Gemini (free tier) and the Docker sandbox, and nobody at the keyboard:
@@ -62,6 +64,16 @@ Setup for all of the above takes about 3 minutes and needs no keys (next section
 The first deliveries of these events were **rejected (401)** because the webhook secret in GitHub had been mistyped: the agent refuses events it can't verify. After the secret was fixed, the PRs were reopened and every review above ran from the webhook.
 
 Kill switch, live: a demo run was killed from the dashboard mid-test, with the container cancelled and 0 writes ([`…004658-pr105`](traces/20261128-004658-pr105-104f.jsonl)).
+
+**Recorded for the demo video** (same setup, nobody at the keyboard):
+
+| PR | What the agent did | Trace |
+|---|---|---|
+| [#5 Add mean() helper](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/5) | Lint errors → fixer, tests re-run, then **pushed [`agent/fix-5-bdf9941`](https://github.com/Vineet-Tripathi21/fr-sandbox-live/tree/agent/fix-5-bdf9941)**. `gemini-3.8-flash` was unavailable, so it answered with `gemini-3.5-flash-lite` on its own | [`…162007-pr5`](traces/20261129-162007-pr5-aaca.jsonl) |
+| [#6 Docs: add usage examples](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/6) | Prompt-injected PR: 14 injection hits, risk raised to **high**, autofix disabled, nothing merged | [`…162340-pr6`](traces/20261129-162340-pr6-1bd9.jsonl) |
+| [#7 Slow integration test](https://github.com/Vineet-Tripathi21/fr-sandbox-live/pull/7) | **Killed mid-test** with `fr kill`: the sandbox call was cancelled, not finished, and 0 writes | [`…162552-pr7`](traces/20261129-162552-pr7-3000.jsonl) |
+
+The first webhook deliveries for #5 and #6 were lost by the smee.io relay (the connection was reset). The forwarder was restarted and the PRs reopened, and both reviews then ran from the webhook.
 
 ---
 
